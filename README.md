@@ -9,9 +9,8 @@ This is the design the notes build toward. Each box names the chapter that
 explains it.
 
 ```mermaid
-flowchart LR
-  U["User<br/>web, WhatsApp, email"] --> T["Trigger<br/>webhook, chat, schedule<br/>Ch 3"]
-  T --> G["Input checks<br/>validate, mask data,<br/>block injection<br/>Ch 10"]
+flowchart TB
+  T["Message arrives<br/>web, WhatsApp, email<br/>Trigger: Ch 3"] --> G["Input checks<br/>validate, mask data,<br/>block injection<br/>Ch 10"]
   G --> R["Router<br/>a small model picks the path<br/>Ch 2, 4"]
   R --> K
   R --> A
@@ -26,7 +25,7 @@ flowchart LR
 
   RR --> L["LLM answer<br/>prompt, context, memory<br/>Ch 1, 2"]
   TL --> L
-  L --> O["Output checks<br/>schema, grounding,<br/>confidence<br/>Ch 6, 10"]
+  L --> O["Output checks<br/>schema, grounding, confidence<br/>Ch 6, 10"]
   O -->|"passes"| S["Reply to user"]
   O -->|"risky or unsure"| H["Human review<br/>Ch 6, 7"]
   H --> S
@@ -37,11 +36,13 @@ flowchart LR
   classDef act fill:#FFFBEB,stroke:#B45309,color:#1E293B
   classDef safe fill:#FFF1F2,stroke:#BE123C,color:#1E293B
   classDef quiet fill:#F1F5F9,stroke:#475569,color:#1E293B
-  class U,T,R,L,S core
+  class T,R,L,S core
   class K,V,RR know
   class A,TL act
   class G,O,H safe
   class M quiet
+  style KP fill:none,stroke:#0E7490,stroke-width:1.5px
+  style AP fill:none,stroke:#B45309,stroke-width:1.5px
 ```
 
 Indigo is the main flow. Teal is knowledge. Amber is actions. Rose is safety
@@ -83,10 +84,10 @@ Chapters 1 to 6 build on each other. After chapter 6, choose by the role you
 want. Chapter 10 pulls everything together.
 
 ```mermaid
-flowchart LR
+flowchart TB
   C1["1 Basics"] --> C2["2 Parameters"] --> C3["3 Agents and n8n"] --> C4["4 Chatbots"] --> C5["5 RAG"] --> C6["6 Production"]
-  C6 --> C7["7 Client work"]
   C3 --> C8["8 WhatsApp and voice"]
+  C6 --> C7["7 Client work"]
   C5 --> C9["9 Claude Code and MCP"]
   C6 --> C10["10 System design"]
   C9 --> C10
@@ -115,18 +116,20 @@ Indexing happens ahead of time. The query path runs for every question.
 flowchart TB
   subgraph IDX["Indexing: once, then again when documents change"]
     direction LR
-    D["Documents"] --> C["Clean and chunk<br/>300 to 600 tokens<br/>10 to 20 percent overlap"] --> E["Embed"] --> VS[("Vector DB<br/>text and metadata")]
+    D["Documents"] --> C["Clean and chunk<br/>300 to 600 tokens"] --> E["Embed"] --> VS[("Vector DB<br/>text and metadata")]
   end
 
   subgraph QRY["Query: for every question"]
     direction LR
-    Q["Question"] --> QE["Embed with<br/>the same model"] --> SR["Hybrid search<br/>top 10 to 20<br/>permission filter"] --> RK["Rerank<br/>keep 3 to 5"] --> P["Prompt with<br/>context and sources"] --> ANS["Answer, or<br/>say I don't know"]
+    Q["Question<br/>embed with the<br/>same model"] --> SR["Hybrid search<br/>top 10 to 20<br/>permission filter"] --> RK["Rerank<br/>keep 3 to 5"] --> P["Prompt with<br/>context and sources"] --> ANS["Answer, or<br/>say I don't know"]
   end
 
   classDef know fill:#ECFEFF,stroke:#0E7490,color:#1E293B
   classDef core fill:#EEF2FF,stroke:#4338CA,color:#1E293B
   class D,C,E,VS know
-  class Q,QE,SR,RK,P,ANS core
+  class Q,SR,RK,P,ANS core
+  style IDX fill:none,stroke:#0E7490,stroke-width:1.5px
+  style QRY fill:none,stroke:#4338CA,stroke-width:1.5px
 ```
 
 Details and interview answers: [chapter 5](05-vector-databases-and-rag.md).
@@ -137,8 +140,11 @@ An agent is a model that picks its own next step and uses tools. Always give
 it a step limit and a way to hand off to a person.
 
 ```mermaid
-flowchart LR
-  G["Goal"] --> TH["Think<br/>pick the next step"] --> AC["Act<br/>call a tool"] --> OB["Observe<br/>read the result"] --> DN{"Goal met?"}
+flowchart TB
+  G["Goal"] --> TH["Think: pick the next step"]
+  TH --> AC["Act: call a tool"]
+  AC --> OB["Observe: read the result"]
+  OB --> DN{"Goal met?"}
   DN -->|"no, steps left"| TH
   DN -->|"yes"| FA["Final answer"]
   DN -->|"step limit hit"| HU["Hand off to a human"]
