@@ -1,13 +1,64 @@
 # Prep for AI interviews
 
-Study notes for AI Engineer and AI Forward Deployed Engineer interviews.
-Ten chapters, about 65 pages. Each chapter explains the idea in simple
-English, then gives interview questions with sample answers.
+Notes for AI Engineer and AI Forward Deployed Engineer interviews.
+Ten chapters, about 65 pages, in simple English. Every chapter ends with
+interview questions and sample answers.
 
-**Start here:** read [Chapter 5, vector databases and RAG](05-vector-databases-and-rag.md)
+Interviewers often ask you to design an AI assistant on a whiteboard.
+This is the design the notes build toward. Each box names the chapter that
+explains it.
+
+```mermaid
+flowchart LR
+  U["User<br/>web, WhatsApp, email"] --> T["Trigger<br/>webhook, chat, schedule<br/>Ch 3"]
+  T --> G["Input checks<br/>validate, mask data,<br/>block injection<br/>Ch 10"]
+  G --> R["Router<br/>a small model picks the path<br/>Ch 2, 4"]
+  R --> K
+  R --> A
+
+  subgraph KP["Knowledge path, Ch 5"]
+    K["Rewrite the query"] --> V[("Vector DB<br/>hybrid search")] --> RR["Rerank<br/>keep 3 to 5"]
+  end
+
+  subgraph AP["Action path, Ch 4"]
+    A["Agent loop"] --> TL["Tools<br/>read freely,<br/>approve writes"]
+  end
+
+  RR --> L["LLM answer<br/>prompt, context, memory<br/>Ch 1, 2"]
+  TL --> L
+  L --> O["Output checks<br/>schema, grounding,<br/>confidence<br/>Ch 6, 10"]
+  O -->|"passes"| S["Reply to user"]
+  O -->|"risky or unsure"| H["Human review<br/>Ch 6, 7"]
+  H --> S
+  S -.-> M["Logs, cost, evaluation<br/>Ch 10"]
+
+  classDef core fill:#EEF2FF,stroke:#4338CA,color:#1E293B
+  classDef know fill:#ECFEFF,stroke:#0E7490,color:#1E293B
+  classDef act fill:#FFFBEB,stroke:#B45309,color:#1E293B
+  classDef safe fill:#FFF1F2,stroke:#BE123C,color:#1E293B
+  classDef quiet fill:#F1F5F9,stroke:#475569,color:#1E293B
+  class U,T,R,L,S core
+  class K,V,RR know
+  class A,TL act
+  class G,O,H safe
+  class M quiet
+```
+
+Indigo is the main flow. Teal is knowledge. Amber is actions. Rose is safety
+and people.
+
+**Start here:** read [chapter 5, vector databases and RAG](05-vector-databases-and-rag.md)
 first. Almost every AI Engineer interview asks about it.
 
 [Download the full PDF](AI-Engineer-Interview-Prep-Notes.pdf)
+
+## How much time do you have?
+
+| Time left | What to read |
+|---|---|
+| One day | Chapter 5, section 4.2 (agent vs chain), then the rapid-fire list and cheat sheet in chapter 10 |
+| One week | The day-by-day plan at the end of chapter 10 |
+| Several weeks | All chapters in order, then build a small RAG bot over your own documents |
 
 ## Chapters
 
@@ -26,13 +77,90 @@ Read a chapter on GitHub, or jump to its pages in the PDF.
 | [9. Claude Code and MCP](09-claude-code-and-mcp.md) | CLAUDE.md, skills, subagents, hooks, MCP security | 52-60 |
 | [10. System design and cheat sheet](10-system-design-and-cheatsheet.md) | Design framework, rapid-fire questions, 7-day plan | 61-65 |
 
+## Study order
+
+Chapters 1 to 6 build on each other. After chapter 6, choose by the role you
+want. Chapter 10 pulls everything together.
+
+```mermaid
+flowchart LR
+  C1["1 Basics"] --> C2["2 Parameters"] --> C3["3 Agents and n8n"] --> C4["4 Chatbots"] --> C5["5 RAG"] --> C6["6 Production"]
+  C6 --> C7["7 Client work"]
+  C3 --> C8["8 WhatsApp and voice"]
+  C5 --> C9["9 Claude Code and MCP"]
+  C6 --> C10["10 System design"]
+  C9 --> C10
+
+  classDef core fill:#EEF2FF,stroke:#4338CA,color:#1E293B
+  classDef know fill:#ECFEFF,stroke:#0E7490,color:#1E293B
+  classDef role fill:#FFFBEB,stroke:#B45309,color:#1E293B
+  classDef final fill:#FFF1F2,stroke:#BE123C,color:#1E293B
+  class C1,C2,C3,C4,C6 core
+  class C5 know
+  class C7,C8,C9 role
+  class C10 final
+```
+
+Chapters 7 and 8 matter most for Forward Deployed Engineer roles.
+Chapter 9 matters most if you will use AI coding tools on the job.
+
+## The two ideas to learn first
+
+### How RAG answers a question
+
+The assistant looks up your documents before it answers, so it does not guess.
+Indexing happens ahead of time. The query path runs for every question.
+
+```mermaid
+flowchart TB
+  subgraph IDX["Indexing: once, then again when documents change"]
+    direction LR
+    D["Documents"] --> C["Clean and chunk<br/>300 to 600 tokens<br/>10 to 20 percent overlap"] --> E["Embed"] --> VS[("Vector DB<br/>text and metadata")]
+  end
+
+  subgraph QRY["Query: for every question"]
+    direction LR
+    Q["Question"] --> QE["Embed with<br/>the same model"] --> SR["Hybrid search<br/>top 10 to 20<br/>permission filter"] --> RK["Rerank<br/>keep 3 to 5"] --> P["Prompt with<br/>context and sources"] --> ANS["Answer, or<br/>say I don't know"]
+  end
+
+  classDef know fill:#ECFEFF,stroke:#0E7490,color:#1E293B
+  classDef core fill:#EEF2FF,stroke:#4338CA,color:#1E293B
+  class D,C,E,VS know
+  class Q,QE,SR,RK,P,ANS core
+```
+
+Details and interview answers: [chapter 5](05-vector-databases-and-rag.md).
+
+### How an agent works
+
+An agent is a model that picks its own next step and uses tools. Always give
+it a step limit and a way to hand off to a person.
+
+```mermaid
+flowchart LR
+  G["Goal"] --> TH["Think<br/>pick the next step"] --> AC["Act<br/>call a tool"] --> OB["Observe<br/>read the result"] --> DN{"Goal met?"}
+  DN -->|"no, steps left"| TH
+  DN -->|"yes"| FA["Final answer"]
+  DN -->|"step limit hit"| HU["Hand off to a human"]
+
+  classDef core fill:#EEF2FF,stroke:#4338CA,color:#1E293B
+  classDef act fill:#FFFBEB,stroke:#B45309,color:#1E293B
+  classDef safe fill:#FFF1F2,stroke:#BE123C,color:#1E293B
+  class G,TH,OB,FA core
+  class AC act
+  class DN,HU safe
+```
+
+Details and interview answers: [chapter 3](03-agents-and-n8n.md) and
+[chapter 4](04-chatbots-agents-memory.md).
+
 ## How to use these notes
 
 1. Read one chapter, then close it and answer its questions out loud.
-2. Draw the RAG pipeline and the agent loop from memory.
+2. Draw the three diagrams above from memory.
 3. Rewrite the sample answers in your own words.
 4. Replace the story questions with your own projects.
-5. In the last week, follow the plan in chapter 10.
+5. In the last week, follow the plan at the end of chapter 10.
 
 ## Where the content comes from
 
